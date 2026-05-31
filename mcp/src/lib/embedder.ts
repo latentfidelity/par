@@ -12,6 +12,7 @@ let initPromise: Promise<void> | null = null;
 const MODEL_NAME = "Xenova/all-MiniLM-L6-v2";
 const EMBEDDING_DIM = 384;
 const EMBED_CACHE_MAX = Math.max(32, parseInt(process.env.EMBED_CACHE_MAX || "256", 10));
+const SEMANTIC_EMBEDDINGS = process.env.SEMANTIC_EMBEDDINGS === "true";
 const embedCache = new Map<string, number[]>();
 
 function normalizeCacheKey(text: string): string {
@@ -46,9 +47,17 @@ async function init(): Promise<void> {
 
   initPromise = (async () => {
     try {
+      if (!SEMANTIC_EMBEDDINGS) {
+        console.warn("[embedder] Semantic embeddings disabled; using deterministic fallback");
+        modelReady = false;
+        return;
+      }
+
       // Use persistent writable cache dir (not read-only node_modules)
       process.env.TRANSFORMERS_CACHE = process.env.TRANSFORMERS_CACHE || "/data/meta/.cache";
-      const { pipeline: createPipeline } = await import("@xenova/transformers");
+      const transformersPackage = "@xenova/transformers";
+      const { env, pipeline: createPipeline } = await import(transformersPackage);
+      env.cacheDir = process.env.TRANSFORMERS_CACHE;
       pipeline = await createPipeline("feature-extraction", MODEL_NAME, {
         quantized: true, // Use quantized model for speed
       });

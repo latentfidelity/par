@@ -32,7 +32,7 @@ PAR is a self-hosted MCP server that gives any agent — Claude, Gemini, GPT, or
 │  │ (3 tools) │ │ (4 tools)│ │ retention · triggers  │ │
 │  └───────────┘ └──────────┘ └───────────────────────┘ │
 │                                                        │
-│  Local Embeddings (all-MiniLM-L6-v2) · Zero API cost  │
+│  Local Embeddings optional · fallback mode by default │
 │  56 tools · Self-hosted · Zero cloud dependency        │
 └────────────────────────────────────────────────────────┘
 ```
@@ -58,7 +58,7 @@ PAR is a self-hosted MCP server that gives any agent — Claude, Gemini, GPT, or
 git clone https://github.com/latentfidelity/par.git
 cd par
 cp .env.example .env
-# Edit .env — set your data directory and optional auth token
+# Edit .env — set your data directory and a strong MCP_AUTH_TOKEN
 ```
 
 ### 2. Deploy
@@ -81,12 +81,30 @@ Add to your MCP client config (Cursor, Claude Desktop, etc.):
 }
 ```
 
+For shared machines or anything reachable beyond your own loopback interface, keep
+`MCP_AUTH_TOKEN` set and configure your MCP client to send
+`Authorization: Bearer <token>`.
+
 ### 4. Verify
 
 ```bash
 curl http://localhost:3100/health
 # → {"status":"ok","server":"par-mcp","version":"7.0.0",...}
 ```
+
+By default Docker publishes PAR on `127.0.0.1:${MCP_PORT:-3100}` only. Set
+`PAR_BIND_ADDR` deliberately if you need LAN or tailnet exposure.
+
+## Security Defaults
+
+- Non-health endpoints require bearer auth when `MCP_AUTH_TOKEN` is set.
+- Docker Compose binds the published MCP port to loopback by default.
+- Docker builds use `npm ci` against lockfiles for reproducible dependency installs.
+- Semantic embeddings are disabled by default because the previous ONNX/transformers
+  dependency chain carried vulnerable transitive packages. PAR uses deterministic
+  fallback embeddings until an audited local embedding runtime is enabled with
+  `SEMANTIC_EMBEDDINGS=true`.
+- Dependabot is configured for npm, Docker, and GitHub Actions update coverage.
 
 ## Tools (56)
 

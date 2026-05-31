@@ -4,7 +4,9 @@ services:
     restart: unless-stopped
     env_file: .env
     ports:
-      - "${MCP_PORT:-3100}:3100"
+      - "${PAR_BIND_ADDR:-127.0.0.1}:${MCP_PORT:-3100}:3100"
+    environment:
+      - SEMANTIC_EMBEDDINGS=${SEMANTIC_EMBEDDINGS:-false}
     volumes:
       - ./meta:/data/meta
     healthcheck:
